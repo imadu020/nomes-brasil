@@ -145,6 +145,9 @@ def head(title, desc, path, ld_extra="", noindex=False):
 <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/style.css">
 <script type="application/ld+json">{ld}</script>
 {ld_extra}
@@ -377,50 +380,62 @@ FAQ_LD = ('<script type="application/ld+json">' + json.dumps({
     "@context": "https://schema.org", "@type": "FAQPage",
     "mainEntity": [{"@type": "Question", "name": q,
                     "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ_ITEMS]}, ensure_ascii=False) + '</script>')
-FAQ_HTML = "<section>\n  <h2>Perguntas frequentes</h2>\n" + "".join(
+FAQ_HTML = "<section class=\"band\">\n  <span class=\"eyebrow\">Tire sua dúvida</span>\n  <h2>Perguntas frequentes</h2>\n" + "".join(
     f"  <h3>{esc(q)}</h3>\n  <p>{esc(a)}</p>\n" for q, a in FAQ_ITEMS) + "</section>"
 
 PAGES["index.html"] = page(
     "Significado dos Nomes — origem, variantes e nomes parecidos | Nomes do Brasil",
     f"Descubra o significado de {len(NAMES)} nomes: origem (hebraica, grega, latina, tupi…), variantes, nomes parecidos e os nomes mais registrados do Brasil em 2025, com dados dos cartórios (Arpen-Brasil).",
     "/", f"""
-<section class="hero">
+<section class="hero hero-deep">
   <span class="kicker">{len(NAMES)} nomes · {len(ORIGINS)} origens · dados de 2025</span>
-  <h1>Significado dos <span class="hl">nomes</span></h1>
+  <h1>O significado de cada <span class="hl">nome</span>.</h1>
   <p class="lede">Digite um nome e descubra, em segundos, o que ele significa, de onde vem, suas variantes e nomes parecidos — com a etimologia de verdade, sem significados inventados.</p>
+  <div class="proof">
+    <span class="stat"><span class="num">{len(NAMES)}</span><span class="lab">nomes na base, cada um com etimologia verificada</span></span>
+    <span class="stat"><span class="num">{len(ORIGINS)}</span><span class="lab">origens — hebraica, grega, latina, tupi, árabe e mais</span></span>
+    <span class="stat"><span class="num">28.271</span><span class="lab">registros de Helena em 2025 — Arpen-Brasil / Portal da Transparência</span></span>
+  </div>
+  <div class="hero-panel">
   {search_box()}
   <p class="small">Busca rápida: <a href="/nomes/helena/">Helena</a> · <a href="/nomes/ravi/">Ravi</a> · <a href="/nomes/miguel/">Miguel</a> · <a href="/nomes/maite/">Maitê</a> · <a href="/nomes/maria-clara/">Maria Clara</a></p>
+  </div>
 </section>
-<section id="nome-do-dia" class="dia-box">
+<section id="nome-do-dia" class="dia-box after-hero">
   <span class="kicker">Nome do dia</span>
   <p class="lede">Um nome da base em destaque a cada dia — o mesmo para todos os visitantes, calculado pela data. Ative o JavaScript para ver o nome de hoje com a história completa.</p>
 </section>
-<section>
+<section class="band">
+  <span class="eyebrow">Ranking · Arpen-Brasil 2025</span>
   <h2>Nomes em alta em 2026</h2>
   <p>Os nomes mais registrados nos cartórios brasileiros em 2025 — a tendência que continua em 2026. Fonte: levantamento da Arpen-Brasil (Portal da Transparência do Registro Civil).</p>
   {rank_rows(RANK_GERAL)}
   <p><a href="/listas/nomes-em-alta/">Ranking completo: femininos e masculinos →</a></p>
 </section>
 <div class="ad-slot" data-slot="home-after-trending"></div>
-<section>
-  <h2>Monte a sua lista de nomes favoritos — grátis</h2>
+<section class="plain">
+  <span class="eyebrow">Grátis · sem cadastro</span>
+  <h2>Monte a sua lista de nomes favoritos</h2>
   <p>Salve os nomes de que você gostou em <strong>Meus favoritos</strong>, compare significado, origem e popularidade lado a lado e monte uma lista curta com filtros de gênero, letra e origem — pronta para imprimir e levar para a conversa em família. Tudo grátis, sem cadastro.</p>
   <p><a class="btn" href="/favoritos/">Abrir Meus favoritos e o montador de lista</a></p>
   <p class="small">Limitação honesta: a popularidade exibida é somente a do ranking de registros de 2025 da Arpen-Brasil. Nomes fora desse ranking não têm contagem de registros neste site — preferimos mostrar “sem contagem” a inventar um número.</p>
 </section>
-<section>
+<section class="band">
+  <span class="eyebrow">Femininos</span>
   <h2>Femininos mais buscados</h2>
   <div class="cards">
     {''.join(name_card(e) for e in top_f)}
   </div>
 </section>
-<section>
+<section class="plain">
+  <span class="eyebrow">Masculinos</span>
   <h2>Masculinos mais buscados</h2>
   <div class="cards">
     {''.join(name_card(e) for e in top_m)}
   </div>
 </section>
-<section>
+<section class="band">
+  <span class="eyebrow">Listas</span>
   <h2>Listas para escolher o nome</h2>
   <div class="cards">
     <a class="card" href="/listas/nomes-biblicos/"><span class="card-title">Nomes bíblicos</span><span class="card-ex">{len(biblicos)} nomes da Bíblia, de Aarão a Zaqueu, com o significado e a história de cada um.</span><span class="card-go">Ver a lista →</span></a>
@@ -429,11 +444,19 @@ PAGES["index.html"] = page(
     <a class="card" href="/origens/"><span class="card-title">Nomes por origem</span><span class="card-ex">Hebraicos, gregos, latinos, germânicos, tupis, árabes e mais — navegue pelas raízes dos nomes.</span><span class="card-go">Ver as origens →</span></a>
   </div>
 </section>
-<section>
+<section class="plain">
+  <span class="eyebrow">De A a Z</span>
   <h2>Navegue de A a Z</h2>
   <p class="az">{' · '.join(f'<a href="/letra/{l.lower()}/">{l}</a>' for l in LETTERS)}</p>
 </section>
 {FAQ_HTML}
+<section class="closing">
+  <span class="eyebrow">Nomes do Brasil</span>
+  <h2>O significado de cada nome.</h2>
+  <p class="lede">Busque um nome e veja significado, origem, variantes e nomes que combinam — grátis, sem cadastro, direto no celular.</p>
+  <p><a class="btn light" href="/nomes/">Buscar entre os {len(NAMES)} nomes</a></p>
+  <p class="small">Os significados seguem a etimologia consagrada nos dicionários de nomes; quando a origem é debatida, a página diz isso — nenhum significado é inventado.</p>
+</section>
 """, FAQ_LD, scripts='<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/app.js" defer></script><script src="/assets/js/recursos.js" defer></script>')
 
 # ------------------------------------------------------------------ página do nome
