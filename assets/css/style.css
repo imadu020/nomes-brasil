@@ -108,3 +108,14 @@ h1 .hl,h2 .hl{background:var(--accent);color:#fff;padding:0 .18em}
 a{color:var(--ink);text-decoration-color:var(--accent)}
 .card{border-top:8px solid var(--accent)}
 table.data th{background:var(--ink);color:#fff}
+.fav-btn{background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:8px 14px;font-weight:700;font-size:.95rem;cursor:pointer}
+.fav-btn:hover{background:var(--soft)}
+.fav-btn.saved{background:var(--accent);color:#fff}
+.short-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;background:#fff}
+.short-row .fav-btn{flex:0 0 auto}
+@media print{
+  .site-head,.site-foot,.sisters,.fleet-dir,.ad-slot,.searchbox,.filters,#fav-print,#b-print,#b-gerar{display:none!important}
+  body[data-print="lista"] [data-print-section="favoritos"]{display:none!important}
+  body[data-print="favoritos"] [data-print-section="lista"]{display:none!important}
+  body{font-size:12pt}
+}

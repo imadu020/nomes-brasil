@@ -1,13 +1,20 @@
 /* Nomes do Brasil — ad loader (fleet pattern).
-   Slot structure is in place (page-top = leaderboard position,
-   page-bottom = banner + native position). Adsterra registration
-   for this site is a console step still owed — until its codes are
-   wired here, empty slots remove themselves and nothing shows.
-   NO popunder, NO social bar (fleet rule for new sites). */
+   Slot structure is in place: page-top (leaderboard, all pages),
+   page-bottom (banner + native, all pages), home-after-trending
+   (homepage, after the trending list), name-mid (name pages, after
+   the meaning section), list-mid (list pages, mid-list). All slots
+   are labelled, in-flow, never covering content. Adsterra
+   registration for this site is a console step still owed — until
+   its codes are wired here, empty slots remove themselves and
+   nothing shows. Keys below are EMPTY placeholders on purpose:
+   do not invent codes. NO popunder, NO social bar. */
 window.ADS_CONFIG = {
   slots: {
     "page-top": "",
-    "page-bottom": ""
+    "page-bottom": "",
+    "home-after-trending": "",
+    "name-mid": "",
+    "list-mid": ""
   }
 };
 (function () {
@@ -17,7 +24,7 @@ window.ADS_CONFIG = {
     if (!code) return false;
     var label = document.createElement("div");
     label.className = "ad-label";
-    label.textContent = "Advertisement";
+    label.textContent = "Publicidade";
     slot.appendChild(label);
     var box = document.createElement("div");
     box.innerHTML = code;

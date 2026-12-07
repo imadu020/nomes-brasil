@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meus favoritos e lista curta de nomes — compare e imprima grátis | Nomes do Brasil</title>
+<meta name="description" content="Salve nomes favoritos neste aparelho, compare significado, origem e registros de 2025 lado a lado e monte uma lista curta imprimível com filtros de gênero, letra e origem. Grátis, sem cadastro.">
+<link rel="canonical" href="https://nomes-brasil.pages.dev/favoritos/">
+<meta name="google-site-verification" content="4cG-Xgdo_r61ClE7yeh8MrbAPYSqcxFUXi9z2Y-alfo">
+<meta name="msvalidate.01" content="1E87C6B7FD19545AFC1FB12AB9DDC39A">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nomes do Brasil">
+<meta property="og:title" content="Meus favoritos e lista curta de nomes — compare e imprima grátis | Nomes do Brasil">
+<meta property="og:description" content="Salve nomes favoritos neste aparelho, compare significado, origem e registros de 2025 lado a lado e monte uma lista curta imprimível com filtros de gênero, letra e origem. Grátis, sem cadastro.">
+<meta property="og:url" content="https://nomes-brasil.pages.dev/favoritos/">
+<meta property="og:image" content="https://nomes-brasil.pages.dev/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Meus favoritos e lista curta de nomes — compare e imprima grátis | Nomes do Brasil">
+<meta name="twitter:description" content="Salve nomes favoritos neste aparelho, compare significado, origem e registros de 2025 lado a lado e monte uma lista curta imprimível com filtros de gênero, letra e origem. Grátis, sem cadastro.">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="/assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Nomes do Brasil", "url": "https://nomes-brasil.pages.dev/", "potentialAction": {"@type": "SearchAction", "target": "https://nomes-brasil.pages.dev/nomes/?q={busca}", "query-input": "required name=busca"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Nomes do Brasil", "item": "https://nomes-brasil.pages.dev/"}, {"@type": "ListItem", "position": 2, "name": "Meus favoritos", "item": "https://nomes-brasil.pages.dev/favoritos/"}]}</script>
+</head>
+<body>
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="/"><span class="mark">N</span><span>Nomes <em>do Brasil</em></span></a>
+    <nav><a href="/nomes/">Buscar nomes</a><a href="/listas/nomes-biblicos/">Nomes bíblicos</a><a href="/listas/nomes-em-alta/">Em alta 2026</a><a href="/origens/">Origens</a><a href="/favoritos/">Meus favoritos</a><a href="/sobre/">Sobre</a></nav>
+  </div>
+</header>
+<main>
+<div class="ad-slot leader-slot" data-slot="page-top"></div>
+
+<section class="hero">
+  <span class="kicker">Grátis · sem cadastro · salvo só neste aparelho</span>
+  <h1>Meus <span class="hl">favoritos</span></h1>
+  <p class="lede">Os nomes que você salvar nas páginas de cada nome ficam guardados aqui, neste navegador, para comparar lado a lado e decidir com calma.</p>
+  <div class="note-box">
+    <p style="margin:0"><strong>Só neste aparelho:</strong> os favoritos ficam salvos apenas no armazenamento local deste navegador (neste celular ou computador). Nada é enviado para nós, não há conta nem sincronização — se trocar de aparelho ou limpar os dados do navegador, a lista não acompanha. Limitação honesta: a coluna de popularidade mostra somente os registros de 2025 da Arpen-Brasil dos nomes que estão no ranking; os demais aparecem como “sem contagem no ranking de 2025”.</p>
+  </div>
+</section>
+<section data-print-section="favoritos">
+  <h2>Seus nomes salvos</h2>
+  <p id="fav-empty">Você ainda não salvou nenhum nome. Abra a página de um nome — por exemplo <a href="/nomes/helena/">Helena</a> ou <a href="/nomes/ravi/">Ravi</a> — e toque em “Salvar em Meus favoritos”. Também dá para salvar direto pelo montador de lista curta, logo abaixo.</p>
+  <div id="fav-cards" class="cards"></div>
+  <h3>Comparar lado a lado</h3>
+  <div id="fav-compare"><p class="small">Salve pelo menos um nome para ver a comparação de significado, origem, gênero e registros de 2025.</p></div>
+  <p><button class="btn" type="button" id="fav-print">Imprimir meus favoritos</button></p>
+</section>
+<section data-print-section="lista">
+  <h2>Monte sua lista curta em menos de 30 segundos</h2>
+  <p>Escolha os filtros e gere uma lista curta de nomes da nossa base de 883 nomes — depois salve os preferidos ou imprima a lista para conversar em família.</p>
+  <div class="filters">
+    <label>Gênero
+      <select id="b-genero"><option value="">Todos</option><option value="F">Feminino</option><option value="M">Masculino</option></select></label>
+    <label>Letra inicial
+      <select id="b-letra"><option value="">Todas</option></select></label>
+    <label>Origem
+      <select id="b-origem"><option value="">Todas</option></select></label>
+  </div>
+  <p><button class="btn" type="button" id="b-gerar">Gerar lista curta</button> <button class="btn dark" type="button" id="b-print">Imprimir a lista</button></p>
+  <p id="b-count" class="small"></p>
+  <div id="b-results"></div>
+</section>
+<div class="ad-slot" data-slot="page-bottom"></div>
+</main>
+<section class="sisters">
+  <h2>Sites relacionados</h2>
+  <div class="sister-grid"><a class="sister-card" style="--sc:#FF2E7E" href="https://whirlpop.pages.dev"><span class="sister-mark">W</span><span class="sister-body"><strong>Whirlpop</strong><span>Roleta de nomes e sorteios — ideal para desempatar a escolha do nome do bebê</span></span><span class="sister-go">Abrir →</span></a><a class="sister-card" style="--sc:#6d34e0" href="https://datemint.pages.dev"><span class="sister-mark">D</span><span class="sister-body"><strong>Datemint</strong><span>Calculadoras de datas e idade — descubra o dia da semana em que o bebê nasce</span></span><span class="sister-go">Abrir →</span></a><a class="sister-card" style="--sc:#25FB8E" href="https://webmintpk.pages.dev"><span class="sister-mark">W</span><span class="sister-body"><strong>WebMint</strong><span>Todos os nossos sites gratuitos em um só lugar</span></span><span class="sister-go">Abrir →</span></a></div>
+</section>
+
+
+<footer class="site-foot">
+  <div class="foot-in">
+  <p><strong>Nomes do Brasil</strong> — o significado, a origem e as variantes de 883 nomes. Verificado em 7 de dezembro de 2026.</p>
+  <p class="small">Os significados publicados seguem a etimologia consagrada nos dicionários de nomes (como o Behind the Name e o Dicionário de Nomes Próprios). Quando a origem de um nome é debatida entre os estudiosos, a página diz isso — nenhum significado é inventado.</p>
+  <p class="small"><a href="/sobre/">Sobre</a> · <a href="/privacidade/">Privacidade</a> · <a href="/#all-our-websites">Todos os nossos sites</a></p>
+  </div>
+</footer>
+<script src="/assets/js/ads.js" defer></script>
+<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/favoritos.js" defer></script>
+</body>
+</html>

@@ -98,7 +98,15 @@ RANK_M = [("Ravi", 21982), ("Miguel", 21654), ("Heitor", 17751), ("Arthur", 1751
           ("Noah", 14182), ("Samuel", 14021)]
 
 NAV = [("Buscar nomes", "/nomes/"), ("Nomes bíblicos", "/listas/nomes-biblicos/"),
-       ("Em alta 2026", "/listas/nomes-em-alta/"), ("Origens", "/origens/"), ("Sobre", "/sobre/")]
+       ("Em alta 2026", "/listas/nomes-em-alta/"), ("Origens", "/origens/"),
+       ("Meus favoritos", "/favoritos/"), ("Sobre", "/sobre/")]
+
+# Contagens de registros 2025 exatamente como citadas nos rankings acima
+# (Arpen-Brasil / Portal da Transparência) — usadas na comparação de
+# favoritos. Nomes fora dos rankings NÃO têm contagem: nunca extrapolar.
+RANK_COUNTS = {}
+for _n, _c in RANK_GERAL + RANK_F + RANK_M:
+    RANK_COUNTS[slugify(_n)] = _c
 
 
 def esc(s):
@@ -363,6 +371,13 @@ PAGES["index.html"] = page(
   {rank_rows(RANK_GERAL)}
   <p><a href="/listas/nomes-em-alta/">Ranking completo: femininos e masculinos →</a></p>
 </section>
+<div class="ad-slot" data-slot="home-after-trending"></div>
+<section>
+  <h2>Monte a sua lista de nomes favoritos — grátis</h2>
+  <p>Salve os nomes de que você gostou em <strong>Meus favoritos</strong>, compare significado, origem e popularidade lado a lado e monte uma lista curta com filtros de gênero, letra e origem — pronta para imprimir e levar para a conversa em família. Tudo grátis, sem cadastro.</p>
+  <p><a class="btn" href="/favoritos/">Abrir Meus favoritos e o montador de lista</a></p>
+  <p class="small">Limitação honesta: a popularidade exibida é somente a do ranking de registros de 2025 da Arpen-Brasil. Nomes fora desse ranking não têm contagem de registros neste site — preferimos mostrar “sem contagem” a inventar um número.</p>
+</section>
 <section>
   <h2>Femininos mais buscados</h2>
   <div class="cards">
@@ -440,6 +455,7 @@ for e in NAMES:
   <h1>{esc(e['name'])}</h1>
   {biblico_note}
   <p class="lede">{esc(e['meaning'])}</p>
+  <p><button class="fav-btn" type="button" data-fav="{e['slug']}">Salvar em Meus favoritos</button> <a class="small" href="/favoritos/">Ver Meus favoritos e comparar →</a></p>
 </section>
 <div class="fact-grid">
   <div class="fact"><div class="f-label">Significado</div><div class="f-value">{esc(e['meaning'].split('—')[0].split(';')[0][:90])}</div></div>
@@ -453,6 +469,7 @@ for e in NAMES:
   {variants_html}
   {famous_html}
 </section>
+<div class="ad-slot" data-slot="name-mid"></div>
 <section>
   <h2>Perguntas sobre {esc(e['name'])}</h2>
   {''.join(f'<h3>{esc(q)}</h3><p>{esc(a)}</p>' for q, a in faq)}
@@ -462,7 +479,8 @@ for e in NAMES:
     PAGES[f"nomes/{e['slug']}/index.html"] = page(
         f"Significado do nome {e['name']} — origem {e['origin']}, variantes e nomes parecidos",
         f"{e['name']}: {e['meaning']}. Origem {e['origin'].lower()}, nome {g_word}. Veja variantes, grafias e nomes parecidos com {e['name']}.",
-        f"/nomes/{e['slug']}/", body, faq_ld + article_ld + crumb)
+        f"/nomes/{e['slug']}/", body, faq_ld + article_ld + crumb,
+        scripts='<script src="/assets/js/favoritos.js" defer></script>')
 
 # ------------------------------------------------------------------ buscar / navegar
 PAGES["nomes/index.html"] = page(
@@ -544,6 +562,13 @@ def list_page(slug, title, desc, kicker, lede, group, extra=""):
         "itemListElement": [{"@type": "ListItem", "position": i + 1,
                              "url": BASE + f"/nomes/{e['slug']}/", "name": e["name"]}
                             for i, e in enumerate(group)]}, ensure_ascii=False) + '</script>')
+    if len(group) > 12:
+        half = len(group) // 2
+        cards_html = ('<div class="cards">' + ''.join(name_card(e) for e in group[:half]) + '</div>'
+                      '<div class="ad-slot" data-slot="list-mid"></div>'
+                      '<div class="cards">' + ''.join(name_card(e) for e in group[half:]) + '</div>')
+    else:
+        cards_html = '<div class="cards">' + ''.join(name_card(e) for e in group) + '</div>'
     return page(title, desc, f"/listas/{slug}/", f"""
 <section class="hero">
   <span class="kicker">{kicker}</span>
@@ -551,7 +576,7 @@ def list_page(slug, title, desc, kicker, lede, group, extra=""):
   <p class="lede">{lede}</p>
 </section>
 {extra}
-<div class="cards">{''.join(name_card(e) for e in group)}</div>
+{cards_html}
 """, items_ld + breadcrumb_ld([(BRAND, "/"), (title.split(' — ')[0], f"/listas/{slug}/")]))
 
 PAGES["listas/nomes-biblicos/index.html"] = list_page(
@@ -620,6 +645,45 @@ PAGES["listas/nomes-em-alta/index.html"] = list_page(
     "Estes são os nomes que o Brasil mais escolheu em 2025 — e que seguem em alta em 2026. Toque em qualquer nome para ver o significado, a origem e as variantes.",
     emalta_group, extra=emalta_extra)
 
+# ------------------------------------------------------------------ favoritos / lista curta
+PAGES["favoritos/index.html"] = page(
+    "Meus favoritos e lista curta de nomes — compare e imprima grátis | Nomes do Brasil",
+    "Salve nomes favoritos neste aparelho, compare significado, origem e registros de 2025 lado a lado e monte uma lista curta imprimível com filtros de gênero, letra e origem. Grátis, sem cadastro.",
+    "/favoritos/", f"""
+<section class="hero">
+  <span class="kicker">Grátis · sem cadastro · salvo só neste aparelho</span>
+  <h1>Meus <span class="hl">favoritos</span></h1>
+  <p class="lede">Os nomes que você salvar nas páginas de cada nome ficam guardados aqui, neste navegador, para comparar lado a lado e decidir com calma.</p>
+  <div class="note-box">
+    <p style="margin:0"><strong>Só neste aparelho:</strong> os favoritos ficam salvos apenas no armazenamento local deste navegador (neste celular ou computador). Nada é enviado para nós, não há conta nem sincronização — se trocar de aparelho ou limpar os dados do navegador, a lista não acompanha. Limitação honesta: a coluna de popularidade mostra somente os registros de 2025 da Arpen-Brasil dos nomes que estão no ranking; os demais aparecem como “sem contagem no ranking de 2025”.</p>
+  </div>
+</section>
+<section data-print-section="favoritos">
+  <h2>Seus nomes salvos</h2>
+  <p id="fav-empty">Você ainda não salvou nenhum nome. Abra a página de um nome — por exemplo <a href="/nomes/helena/">Helena</a> ou <a href="/nomes/ravi/">Ravi</a> — e toque em “Salvar em Meus favoritos”. Também dá para salvar direto pelo montador de lista curta, logo abaixo.</p>
+  <div id="fav-cards" class="cards"></div>
+  <h3>Comparar lado a lado</h3>
+  <div id="fav-compare"><p class="small">Salve pelo menos um nome para ver a comparação de significado, origem, gênero e registros de 2025.</p></div>
+  <p><button class="btn" type="button" id="fav-print">Imprimir meus favoritos</button></p>
+</section>
+<section data-print-section="lista">
+  <h2>Monte sua lista curta em menos de 30 segundos</h2>
+  <p>Escolha os filtros e gere uma lista curta de nomes da nossa base de {len(NAMES)} nomes — depois salve os preferidos ou imprima a lista para conversar em família.</p>
+  <div class="filters">
+    <label>Gênero
+      <select id="b-genero"><option value="">Todos</option><option value="F">Feminino</option><option value="M">Masculino</option></select></label>
+    <label>Letra inicial
+      <select id="b-letra"><option value="">Todas</option></select></label>
+    <label>Origem
+      <select id="b-origem"><option value="">Todas</option></select></label>
+  </div>
+  <p><button class="btn" type="button" id="b-gerar">Gerar lista curta</button> <button class="btn dark" type="button" id="b-print">Imprimir a lista</button></p>
+  <p id="b-count" class="small"></p>
+  <div id="b-results"></div>
+</section>
+""", breadcrumb_ld([(BRAND, "/"), ("Meus favoritos", "/favoritos/")]),
+    scripts='<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/favoritos.js" defer></script>')
+
 # ------------------------------------------------------------------ sobre / privacidade / 404
 PAGES["sobre/index.html"] = page(
     "Sobre o Nomes do Brasil — como montamos a base de significados",
@@ -656,6 +720,7 @@ PAGES["privacidade/index.html"] = page(
   <ul class="notes">
     <li>O Nomes do Brasil <strong>não tem cadastro</strong> e não pede nome, e-mail ou telefone.</li>
     <li>A busca de nomes roda <strong>no seu próprio navegador</strong>: o que você digita não é enviado para nós.</li>
+    <li>Os <strong>Meus favoritos</strong> ficam salvos somente no armazenamento local do seu navegador, neste aparelho. Não recebemos, não vemos e não sincronizamos a sua lista — ao limpar os dados do navegador, ela é apagada.</li>
     <li>Usamos estatísticas anônimas de visitas (quais páginas são abertas) para decidir quais nomes adicionar.</li>
     <li>Quando os anúncios forem ativados, eles serão servidos pela rede de anúncios (Adsterra), que pode usar cookies próprios conforme a política dela. Os espaços de anúncio do site ficam vazios até lá.</li>
     <li>Links para outros sites (a nossa rede de sites gratuitos) levam a páginas com políticas próprias.</li>
@@ -691,11 +756,12 @@ def main():
         write(path, html)
     # índice de busca (JS)
     idx = [{"n": e["name"], "s": e["slug"], "g": e["gender"], "o": e["origin"],
-            "m": e["meaning"], "v": [norm(v) for v in e["variants"]]} for e in NAMES]
+            "m": e["meaning"], "v": [norm(v) for v in e["variants"]],
+            **({"r": RANK_COUNTS[e["slug"]]} if e["slug"] in RANK_COUNTS else {})} for e in NAMES]
     write("assets/js/search-index.js",
           "window.NOMES_INDEX = " + json.dumps(idx, ensure_ascii=False) + ";\n")
     # sitemap
-    urls = ["/", "/nomes/", "/origens/", "/sobre/", "/privacidade/",
+    urls = ["/", "/nomes/", "/origens/", "/sobre/", "/privacidade/", "/favoritos/",
             "/listas/nomes-biblicos/", "/listas/nomes-curtos/", "/listas/nomes-compostos/",
             "/listas/nomes-em-alta/", "/listas/nomes-femininos/", "/listas/nomes-masculinos/"]
     urls += [f"/letra/{l.lower()}/" for l in LETTERS]
