@@ -74,6 +74,7 @@ ul.notes li{margin:.45em 0}
 .fleet-group a:hover{background:var(--accent)}
 .checker{background:var(--soft);border:2px solid var(--ink);border-radius:16px;padding:20px;margin:22px 0}
 .checker select{width:100%;padding:12px;border:1.5px solid var(--ink);border-radius:10px;font-size:1rem;background:#fff;margin:6px 0 12px}
+.dia-box{background:var(--soft);border:2px solid var(--ink);border-radius:16px;padding:20px;margin:22px 0}
 @media (max-width:640px){h1{font-size:1.65rem}.site-head nav{margin-left:0}}
 .searchbox{margin:18px 0}
 .searchbox label{font-weight:800;display:block;margin-bottom:6px}

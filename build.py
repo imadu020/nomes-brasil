@@ -306,6 +306,32 @@ def similar_names(e, limit=8):
            [x for x in same_letter if x["slug"] not in var_slugs][:4]
     return pool[:limit]
 
+
+# ------------------------------------------------------------ combina com…
+# Grafo de variantes nos DOIS sentidos, montado SOMENTE a partir do campo
+# de variantes da base (variant_links): se A lista B ou B lista A, são
+# variantes entre si. Isso é dado registrado — nunca inferência por som,
+# grafia parecida ou "combinação" inventada.
+_VAR_EDGES = {}
+for _e in NAMES:
+    _VAR_EDGES.setdefault(_e["slug"], set())
+    for _v in _e["variant_links"]:
+        _VAR_EDGES[_e["slug"]].add(_v["slug"])
+        _VAR_EDGES.setdefault(_v["slug"], set()).add(_e["slug"])
+
+
+def combina_com(e, max_var=8, max_estilo=6):
+    """(variantes, mesmo-estilo) de um nome — só dados da base.
+    variantes: ligadas pelo campo de variantes, nos dois sentidos.
+    estilo: mesma origem E mesmo gênero (sugestão de estilo, rotulada
+    como estilo na página — nunca apresentada como variante)."""
+    ligados = _VAR_EDGES.get(e["slug"], set())
+    var = sorted((BY_SLUG[s] for s in ligados), key=lambda x: norm(x["name"]))
+    estilo = [x for x in NAMES if x["slug"] != e["slug"]
+              and x["origin"] == e["origin"] and x["gender"] == e["gender"]
+              and x["slug"] not in ligados]
+    return var[:max_var], estilo[:max_estilo]
+
 PAGES = {}
 
 
@@ -365,6 +391,10 @@ PAGES["index.html"] = page(
   {search_box()}
   <p class="small">Busca rápida: <a href="/nomes/helena/">Helena</a> · <a href="/nomes/ravi/">Ravi</a> · <a href="/nomes/miguel/">Miguel</a> · <a href="/nomes/maite/">Maitê</a> · <a href="/nomes/maria-clara/">Maria Clara</a></p>
 </section>
+<section id="nome-do-dia" class="dia-box">
+  <span class="kicker">Nome do dia</span>
+  <p class="lede">Um nome da base em destaque a cada dia — o mesmo para todos os visitantes, calculado pela data. Ative o JavaScript para ver o nome de hoje com a história completa.</p>
+</section>
 <section>
   <h2>Nomes em alta em 2026</h2>
   <p>Os nomes mais registrados nos cartórios brasileiros em 2025 — a tendência que continua em 2026. Fonte: levantamento da Arpen-Brasil (Portal da Transparência do Registro Civil).</p>
@@ -404,7 +434,7 @@ PAGES["index.html"] = page(
   <p class="az">{' · '.join(f'<a href="/letra/{l.lower()}/">{l}</a>' for l in LETTERS)}</p>
 </section>
 {FAQ_HTML}
-""", FAQ_LD, scripts='<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/app.js" defer></script>')
+""", FAQ_LD, scripts='<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/app.js" defer></script><script src="/assets/js/recursos.js" defer></script>')
 
 # ------------------------------------------------------------------ página do nome
 for e in NAMES:
@@ -422,11 +452,19 @@ for e in NAMES:
                 chips.append(f'<span class="tag plain">{esc(v)}</span>')
         variants_html = f'<h2>Variantes e grafias</h2><p>{" ".join(chips)}</p>'
     famous_html = f'<h2>Quem tem esse nome</h2><p>{esc(e["famous"])}</p>' if e["famous"] else ""
-    sims = similar_names(e)
+    comb_var, comb_estilo = combina_com(e)
+    comb_parts = ""
+    if comb_var:
+        comb_parts += ('<h3>Variantes da mesma família</h3>'
+                       '<p class="small">Nomes que a nossa base registra como variantes uns dos outros — grafias e formas do mesmo nome, ligadas pelo campo de variantes dos dados (não é palpite).</p>'
+                       '<div class="cards">' + "".join(name_card(x) for x in comb_var) + "</div>")
+    if comb_estilo:
+        comb_parts += (f'<h3>Mesmo estilo — origem {esc(e["origin"].lower())}</h3>'
+                       f'<p class="small">Estes não são variantes de {esc(e["name"])}: são outros nomes da mesma origem e do mesmo gênero — sugestões de estilo, para quem gostou da raiz de {esc(e["name"])}.</p>'
+                       '<div class="cards">' + "".join(name_card(x) for x in comb_estilo) + "</div>")
     sims_html = ""
-    if sims:
-        sims_html = ('<h2>Nomes parecidos</h2><div class="cards">' +
-                     "".join(name_card(x) for x in sims) + "</div>")
+    if comb_parts:
+        sims_html = f'<section>\n  <h2>Combina com {esc(e["name"])}</h2>\n  {comb_parts}</section>'
     biblico_note = '<p><span class="tag">Nome bíblico</span></p>' if "biblico" in e["tags"] else ""
     faq = [
         (f"Qual é o significado do nome {e['name']}?",
@@ -477,8 +515,8 @@ for e in NAMES:
 {sims_html}
 """
     PAGES[f"nomes/{e['slug']}/index.html"] = page(
-        f"Significado do nome {e['name']} — origem {e['origin']}, variantes e nomes parecidos",
-        f"{e['name']}: {e['meaning']}. Origem {e['origin'].lower()}, nome {g_word}. Veja variantes, grafias e nomes parecidos com {e['name']}.",
+        f"Significado do nome {e['name']} — origem {e['origin']}, variantes e nomes que combinam",
+        f"{e['name']}: {e['meaning']}. Origem {e['origin'].lower()}, nome {g_word}. Veja variantes, grafias e nomes que combinam com {e['name']} (irmãos e mesmo estilo).",
         f"/nomes/{e['slug']}/", body, faq_ld + article_ld + crumb,
         scripts='<script src="/assets/js/favoritos.js" defer></script>')
 
@@ -666,6 +704,11 @@ PAGES["favoritos/index.html"] = page(
   <div id="fav-compare"><p class="small">Salve pelo menos um nome para ver a comparação de significado, origem, gênero e registros de 2025.</p></div>
   <p><button class="btn" type="button" id="fav-print">Imprimir meus favoritos</button></p>
 </section>
+<section>
+  <h2>Combina com os seus favoritos</h2>
+  <p>Salvou um nome e quer um irmão ou irmã que combine? Abaixo, sugestões tiradas <strong>somente dos dados da base</strong>: variantes registradas do mesmo nome e nomes do mesmo estilo (mesma origem e gênero) — cada sugestão diz de qual favorito ela veio e por quê.</p>
+  <div id="fav-combina"></div>
+</section>
 <section data-print-section="lista">
   <h2>Monte sua lista curta em menos de 30 segundos</h2>
   <p>Escolha os filtros e gere uma lista curta de nomes da nossa base de {len(NAMES)} nomes — depois salve os preferidos ou imprima a lista para conversar em família.</p>
@@ -682,7 +725,7 @@ PAGES["favoritos/index.html"] = page(
   <div id="b-results"></div>
 </section>
 """, breadcrumb_ld([(BRAND, "/"), ("Meus favoritos", "/favoritos/")]),
-    scripts='<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/favoritos.js" defer></script>')
+    scripts='<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/favoritos.js" defer></script><script src="/assets/js/recursos.js" defer></script>')
 
 # ------------------------------------------------------------------ sobre / privacidade / 404
 PAGES["sobre/index.html"] = page(

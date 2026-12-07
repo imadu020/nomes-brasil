@@ -26,6 +26,7 @@
     var i = list.indexOf(slug);
     if (i >= 0) { list.splice(i, 1); } else { list.push(slug); }
     setFavs(list);
+    try { document.dispatchEvent(new Event("nb-favs-changed")); } catch (err) {}
     return list;
   }
   // exposto para testes e reuso
@@ -94,6 +95,8 @@
       '<p class="small">Popularidade = registros de nascimento em 2025, levantamento Arpen-Brasil (Portal da Transparência do Registro Civil), exatamente como citado nas páginas dos nomes. Nomes fora do ranking aparecem sem contagem — não estimamos números.</p>';
   }
   renderFavs();
+  // salvar a partir da seção "Combina com…" (recursos.js) atualiza tudo aqui
+  document.addEventListener("nb-favs-changed", function () { syncButtons(); renderFavs(); });
 
   var favPrint = document.getElementById("fav-print");
   if (favPrint) favPrint.addEventListener("click", function () {
