@@ -37,7 +37,7 @@ section{margin:0}
 .head-in{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.3rem;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
 .brand:hover{background:none}
-.brand .mark{background:var(--brand);color:#fff;border-radius:var(--r-s);width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:1.25rem;flex:0 0 auto;box-shadow:var(--sh-1)}
+.brand .mark{width:38px;height:38px;flex:0 0 auto;display:block}
 .brand span em{font-style:normal;color:var(--brand-ink)}
 .site-head nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
 .site-head nav a{color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:var(--r-pill);font-size:.98rem;font-weight:600}

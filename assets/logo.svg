@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Nomes do Brasil">
+  <path d="M16 2 H38 L62 26 V48 A14 14 0 0 1 48 62 H16 A14 14 0 0 1 2 48 V16 A14 14 0 0 1 16 2 Z" fill="#009739"/>
+  <path d="M15 46 V20 h6.2 L35 38.6 V20 h6 V46 h-6.2 L21.2 27.4 V46 Z" fill="#ffffff"/>
+  <circle cx="47" cy="16" r="3" fill="#ffffff"/>
+</svg>
