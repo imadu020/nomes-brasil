@@ -74,8 +74,8 @@ def test_pages_carry_features():
 
 
 def test_page_count_unchanged():
-    assert len(NAMES) == 883, len(NAMES)
-    assert len(build.PAGES) == 946, len(build.PAGES)
+    assert len(NAMES) == 887, len(NAMES)
+    assert len(build.PAGES) == 951, len(build.PAGES)
 
 
 if __name__ == "__main__":

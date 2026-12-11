@@ -3,15 +3,18 @@
 (function () {
   var DATA = window.NOMES_INDEX || [];
   function norm(s) {
-    return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
   }
   function matchRank(e, q) {
     var n = norm(e.n);
     if (n === q) return 0;
-    if (n.indexOf(q) === 0) return 1;
-    if (n.indexOf(q) >= 0) return 2;
     for (var i = 0; i < (e.v || []).length; i++) {
-      if (e.v[i].indexOf(q) >= 0) return 3;
+      if (norm(e.v[i]) === q) return 1; /* grafia exata: "luiza" → Luísa */
+    }
+    if (n.indexOf(q) === 0) return 2;
+    if (n.indexOf(q) >= 0) return 3;
+    for (var j = 0; j < (e.v || []).length; j++) {
+      if (e.v[j].indexOf(q) >= 0) return 4;
     }
     return -1;
   }

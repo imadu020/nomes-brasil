@@ -2,7 +2,7 @@
 """Nomes do Brasil — significado dos nomes: origem, variantes e nomes
 parecidos. Base estática gerada (padrão da frota WebMint).
 Cor: verde-Brasil duro #009739 sobre branco puro.
-Verificado em 7 de dezembro de 2026.
+Revisão profunda em 11 de dezembro de 2026 (REVIEW_11DEC.md).
 
 REGRAS DE QUALIDADE (para vencer o concorrente):
 - Só nomes canônicos têm página. Grafias alternativas (“grafia de…”,
@@ -21,7 +21,7 @@ from data_names import NAMES as RAW_NAMES
 BASE = "https://nomes-brasil.pages.dev"
 BRAND = "Nomes do Brasil"
 ROOT = os.path.dirname(os.path.abspath(__file__))
-CHECKED = "7 de dezembro de 2026"
+CHECKED = "11 de dezembro de 2026"
 ACCENT = "#009739"
 
 
@@ -40,25 +40,35 @@ KEEP_GRAFIA = {"matheus", "isaac", "thiago"}  # grafias tão consagradas que mer
 
 
 def _is_grafia(meaning, slug):
+    # Só o INÍCIO do significado marca grafia/variante. (Antes, qualquer
+    # menção a "grafia" no texto derrubava nomes canônicos: Beatriz,
+    # Ísis, Stella e Maria Luiza ficaram sem página — corrigido 11 dez.)
     if slug in KEEP_GRAFIA:
         return False
     m = meaning.lower()
-    if "grafia" in m or m.startswith("variante") or "registro duplicado" in m \
-            or "registro consagrado" in m or "registro brasileiro" in m \
-            or m.startswith("registro de") or "registro final" in m:
-        return True
-    return False
+    return m.startswith(("grafia", "variante", "registro duplicado",
+                         "registro consagrado", "registro brasileiro",
+                         "registro de", "registro final"))
 
 
 def load_names():
     by = {}
+    dropped = []  # grafias sem página: viram variantes buscáveis do canônico
     for raw in RAW_NAMES:
         e = (tuple(raw) + ("",) * 7)[:7]
         name, gender, origin, meaning, variants, famous, tags = (x.strip() for x in e)
         if not name or gender not in ("M", "F") or not meaning:
             continue
+        # Reparo de campos trocados na base (11 dez): 20 famosos estavam
+        # no campo de tags (nunca exibidos) e Lísias tinha "biblico" no
+        # campo de famosos (exibido como se fosse uma pessoa).
+        if famous == "biblico" and not tags:
+            famous, tags = "", "biblico"
+        elif tags and tags != "biblico" and not famous:
+            famous, tags = tags, ""
         slug = slugify(name)
         if _is_grafia(meaning, slug):
+            dropped.append((name, meaning))
             continue
         entry = {"name": name, "slug": slug, "gender": gender, "origin": origin,
                  "meaning": meaning, "variants": [v.strip() for v in variants.split(",") if v.strip()],
@@ -73,6 +83,40 @@ def load_names():
                 old["variants"] = sorted(set(old["variants"] + entry["variants"] + [name]))
             continue
         by[slug] = entry
+    # Liga cada grafia derrubada ao nome canônico citado no significado
+    # ("grafia brasileira de Alexandra…"), seguindo cadeias
+    # (Allicia → Alícia → Alice). Sem isto, 105 grafias da base não
+    # eram encontradas pela busca de jeito nenhum.
+    dropped_target = {}
+    for dname, dmeaning in dropped:
+        m = re.search(r"\bde ([A-ZÀ-Þ][\wÀ-ÿ']+(?: [A-ZÀ-Þ][\wÀ-ÿ']+)?)(?:/([A-ZÀ-Þ][\wÀ-ÿ']+))?", dmeaning)
+        if m:
+            cands = [slugify(m.group(1))] + ([slugify(m.group(2))] if m.group(2) else [])
+            tgt = next((c for c in cands if c != slugify(dname)), cands[0])
+            # duplicatas da base não podem trocar um alvo bom por si mesmas
+            if tgt != slugify(dname) or slugify(dname) not in dropped_target:
+                dropped_target[slugify(dname)] = tgt
+    # dono de cada variante já registrada (Michael → Miguel, Alana → Allana)
+    owner = {}
+    for e in by.values():
+        for v in e["variants"]:
+            owner.setdefault(slugify(v), e["slug"])
+
+    def resolve(slug, seen=None):
+        seen = seen or set()
+        while slug and slug not in by and slug not in seen:
+            seen.add(slug)
+            slug = dropped_target.get(slug) or owner.get(slug)
+        return slug if slug in by else None
+
+    for dname, _ in dropped:
+        target = resolve(dropped_target.get(slugify(dname)))
+        if target and slugify(dname) != target:
+            by[target]["variants"] = sorted(set(by[target]["variants"] + [dname]))
+    # Variantes que são o próprio nome (452 casos) não são variantes:
+    # a busca já ignora acentos. Fora dos chips e do índice.
+    for e in by.values():
+        e["variants"] = [v for v in e["variants"] if slugify(v) != e["slug"]]
     names = sorted(by.values(), key=lambda e: norm(e["name"]))
     # liga variantes que têm página própria
     for e in names:
@@ -109,11 +153,48 @@ for _n, _c in RANK_GERAL + RANK_F + RANK_M:
     RANK_COUNTS[slugify(_n)] = _c
 
 
+# Adjetivo feminino da origem ("origem grega", nunca "origem grego").
+ORIGEM_F = {"Albanês": "albanesa", "Alemão": "alemã", "Árabe": "árabe",
+            "Aramaico": "aramaica", "Basco": "basca", "Celta": "celta",
+            "Egípcio": "egípcia", "Escandinavo": "escandinava",
+            "Eslavo": "eslava", "Espanhol": "espanhola",
+            "Fenício": "fenícia", "Francês": "francesa", "Galês": "galesa",
+            "Germânico": "germânica", "Grego": "grega",
+            "Hebraico": "hebraica", "Inglês": "inglesa",
+            "Irlandês": "irlandesa", "Italiano": "italiana",
+            "Latim": "latina", "Persa": "persa", "Português": "portuguesa",
+            "Russo": "russa", "Sânscrito": "sânscrita", "Tupi": "tupi",
+            "Turco": "turca"}
+
+
+def origem_f(origin):
+    return ORIGEM_F.get(origin, origin.lower())
+
+
+def fit_desc(text, pads=()):
+    """Meta description entre 140 e 160 caracteres: completa com frases
+    reais (pads) ou corta numa fronteira de palavra — nunca no meio."""
+    text = " ".join(text.split())
+    for pad in pads:
+        if len(text) >= 140:
+            break
+        text = text.rstrip(".") + ". " + pad
+    if len(text) > 160:
+        cut = text[:157].rsplit(" ", 1)[0].rstrip(" ,;:")
+        text = cut + "…"
+    return text
+
+
 def esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def head(title, desc, path, ld_extra="", noindex=False):
+    assert len(title) <= 60, (len(title), title)
+    desc = fit_desc(desc, (
+        "Veja significado, origem, variantes e nomes que combinam",
+        "Grátis, sem cadastro, direto no celular",
+        "Etimologia dos dicionários de nomes, sem significados inventados"))
     url = BASE + path
     ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite",
                      "name": BRAND, "url": BASE + "/",
@@ -168,7 +249,7 @@ def head(title, desc, path, ld_extra="", noindex=False):
 
 
 SISTERS = [
-    ("Whirlpop", "W", "#FF2E7E", "https://whirlpop.pages.dev", "Roleta de nomes e sorteios — ideal para desempatar a escolha do nome do bebê"),
+    ("Whirlpop", "W", "#FF2E7E", "https://whirlpop.pages.dev", "Roleta de nomes — ideal para desempatar a escolha do nome do bebê"),
     ("Datemint", "D", "#6d34e0", "https://datemint.pages.dev", "Calculadoras de datas e idade — descubra o dia da semana em que o bebê nasce"),
     ("WebMint", "W", "#25FB8E", "https://webmintpk.pages.dev", "Todos os nossos sites gratuitos em um só lugar"),
 ]
@@ -387,7 +468,7 @@ FAQ_HTML = "<section class=\"band\">\n  <span class=\"eyebrow\">Tire sua dúvida
     f"  <h3>{esc(q)}</h3>\n  <p>{esc(a)}</p>\n" for q, a in FAQ_ITEMS) + "</section>"
 
 PAGES["index.html"] = page(
-    "Significado dos Nomes — origem, variantes e nomes parecidos | Nomes do Brasil",
+    "Significado dos Nomes — origem e variantes | Nomes do Brasil",
     f"Descubra o significado de {len(NAMES)} nomes: origem (hebraica, grega, latina, tupi…), variantes, nomes parecidos e os nomes mais registrados do Brasil em 2025, com dados dos cartórios (Arpen-Brasil).",
     "/", f"""
 <section class="hero hero-deep">
@@ -395,7 +476,7 @@ PAGES["index.html"] = page(
   <h1>O significado de cada <span class="hl">nome</span>.</h1>
   <p class="lede">Digite um nome e descubra, em segundos, o que ele significa, de onde vem, suas variantes e nomes parecidos — com a etimologia de verdade, sem significados inventados.</p>
   <div class="proof">
-    <span class="stat"><span class="num">{len(NAMES)}</span><span class="lab">nomes na base, cada um com etimologia verificada</span></span>
+    <span class="stat"><span class="num">{len(NAMES)}</span><span class="lab">nomes na base, com etimologia dos dicionários</span></span>
     <span class="stat"><span class="num">{len(ORIGINS)}</span><span class="lab">origens — hebraica, grega, latina, tupi, árabe e mais</span></span>
     <span class="stat"><span class="num">28.271</span><span class="lab">registros de Helena em 2025 — Arpen-Brasil / Portal da Transparência</span></span>
   </div>
@@ -425,14 +506,14 @@ PAGES["index.html"] = page(
 </section>
 <section class="band">
   <span class="eyebrow">Femininos</span>
-  <h2>Femininos mais buscados</h2>
+  <h2>Femininos mais registrados em 2025</h2>
   <div class="cards">
     {''.join(name_card(e) for e in top_f)}
   </div>
 </section>
 <section class="plain">
   <span class="eyebrow">Masculinos</span>
-  <h2>Masculinos mais buscados</h2>
+  <h2>Masculinos mais registrados em 2025</h2>
   <div class="cards">
     {''.join(name_card(e) for e in top_m)}
   </div>
@@ -485,7 +566,7 @@ for e in NAMES:
                        '<p class="small">Nomes que a nossa base registra como variantes uns dos outros — grafias e formas do mesmo nome, ligadas pelo campo de variantes dos dados (não é palpite).</p>'
                        '<div class="cards">' + "".join(name_card(x) for x in comb_var) + "</div>")
     if comb_estilo:
-        comb_parts += (f'<h3>Mesmo estilo — origem {esc(e["origin"].lower())}</h3>'
+        comb_parts += (f'<h3>Mesmo estilo — origem {esc(origem_f(e["origin"]))}</h3>'
                        f'<p class="small">Estes não são variantes de {esc(e["name"])}: são outros nomes da mesma origem e do mesmo gênero — sugestões de estilo, para quem gostou da raiz de {esc(e["name"])}.</p>'
                        '<div class="cards">' + "".join(name_card(x) for x in comb_estilo) + "</div>")
     sims_html = ""
@@ -494,9 +575,9 @@ for e in NAMES:
     biblico_note = '<p><span class="tag">Nome bíblico</span></p>' if "biblico" in e["tags"] else ""
     faq = [
         (f"Qual é o significado do nome {e['name']}?",
-         f"{e['name']} significa {e['meaning']}. É {g_art} de origem {e['origin'].lower()}."),
+         f"{e['name']} significa {e['meaning']}. É {g_art} de origem {origem_f(e['origin'])}."),
         (f"Qual é a origem do nome {e['name']}?",
-         f"{e['name']} tem origem {e['origin'].lower()}. " + (e["meaning"][0].upper() + e["meaning"][1:] if e["meaning"] else "")),
+         f"{e['name']} tem origem {origem_f(e['origin'])}. " + (e["meaning"][0].upper() + e["meaning"][1:] if e["meaning"] else "")),
         (f"{e['name']} é nome de menino ou de menina?",
          f"{e['name']} é {g_art} no Brasil."),
     ]
@@ -519,7 +600,7 @@ for e in NAMES:
   <h1>{esc(e['name'])}</h1>
   {biblico_note}
   <p class="lede">{esc(e['meaning'])}</p>
-  <p><button class="fav-btn" type="button" data-fav="{e['slug']}">Salvar em Meus favoritos</button> <a class="small" href="/favoritos/">Ver Meus favoritos e comparar →</a></p>
+  <p style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="fav-btn" type="button" data-fav="{e['slug']}">Salvar em Meus favoritos</button> <a class="small" href="/favoritos/">Ver Meus favoritos e comparar →</a></p>
 </section>
 <div class="fact-grid">
   <div class="fact"><div class="f-label">Significado</div><div class="f-value">{esc(e['meaning'].split('—')[0].split(';')[0][:90])}</div></div>
@@ -529,7 +610,7 @@ for e in NAMES:
 </div>
 <section>
   <h2>O significado de {esc(e['name'])}</h2>
-  <p>{esc(e['name'])} é {g_art} de origem {esc(e['origin'].lower())} que significa {esc(e['meaning'])}. É um dos {len(NAMES)} nomes da nossa base — cada um com a etimologia verificada nos dicionários de nomes, sem significados inventados.</p>
+  <p>{esc(e['name'])} é {g_art} de origem {esc(origem_f(e['origin']))} que significa {esc(e['meaning'])}. É um dos {len(NAMES)} nomes da nossa base, com a etimologia dos dicionários de nomes — sem significados inventados.</p>
   {variants_html}
   {famous_html}
 </section>
@@ -541,14 +622,14 @@ for e in NAMES:
 {sims_html}
 """
     PAGES[f"nomes/{e['slug']}/index.html"] = page(
-        f"Significado do nome {e['name']} — origem {e['origin']}, variantes e nomes que combinam",
-        f"{e['name']}: {e['meaning']}. Origem {e['origin'].lower()}, nome {g_word}. Veja variantes, grafias e nomes que combinam com {e['name']} (irmãos e mesmo estilo).",
+        f"Significado do nome {e['name']} | Nomes do Brasil",
+        f"{e['name']}: {e['meaning']}. Origem {origem_f(e['origin'])}, nome {g_word}. Veja variantes, grafias e nomes que combinam com {e['name']}.",
         f"/nomes/{e['slug']}/", body, faq_ld + article_ld + crumb,
         scripts='<script src="/assets/js/favoritos.js" defer></script>')
 
 # ------------------------------------------------------------------ buscar / navegar
 PAGES["nomes/index.html"] = page(
-    "Buscar nomes — todos os nomes de A a Z | Nomes do Brasil",
+    "Buscar nomes de A a Z | Nomes do Brasil",
     f"Busque entre {len(NAMES)} nomes por nome, gênero, origem ou letra inicial. Resultados instantâneos, com significado e origem de cada nome.",
     "/nomes/", f"""
 <section class="hero">
@@ -578,7 +659,7 @@ PAGES["nomes/index.html"] = page(
 for L in LETTERS:
     group = [e for e in NAMES if e["slug"][0].upper() == L]
     PAGES[f"letra/{L.lower()}/index.html"] = page(
-        f"Nomes com a letra {L} — significados | Nomes do Brasil",
+        f"Nomes com a letra {L} | Nomes do Brasil",
         f"{len(group)} nomes que começam com a letra {L}, com significado, origem e variantes de cada um.",
         f"/letra/{L.lower()}/", f"""
 <section class="hero">
@@ -594,7 +675,7 @@ for L in LETTERS:
 # ------------------------------------------------------------------ origens
 origem_groups = {o: [e for e in NAMES if e["origin"] == o] for o in ORIGINS}
 PAGES["origens/index.html"] = page(
-    "Nomes por origem — hebraicos, gregos, latinos, tupis e mais | Nomes do Brasil",
+    "Nomes por origem | Nomes do Brasil",
     "Navegue pelos nomes conforme a origem: hebraica, grega, latina, germânica, portuguesa, tupi, árabe, italiana, espanhola, francesa e outras.",
     "/origens/", f"""
 <section class="hero">
@@ -603,18 +684,18 @@ PAGES["origens/index.html"] = page(
   <p class="lede">Os nomes dos brasileiros nascem de muitas línguas. Escolha uma origem e explore os nomes que vêm dela.</p>
 </section>
 <div class="cards">
-{''.join(f'<a class="card" href="/origem/{slugify(o)}/"><span class="card-title">Nomes de origem {esc(o.lower())}</span><span class="card-ex">{len(g)} nomes na base — ex.: {", ".join(esc(x["name"]) for x in g[:4])}.</span><span class="card-go">Explorar →</span></a>' for o, g in sorted(origem_groups.items(), key=lambda kv: -len(kv[1])))}
+{''.join(f'<a class="card" href="/origem/{slugify(o)}/"><span class="card-title">Nomes de origem {esc(origem_f(o))}</span><span class="card-ex">{len(g)} {'nome' if len(g)==1 else 'nomes'} na base — ex.: {", ".join(esc(x["name"]) for x in g[:4])}.</span><span class="card-go">Explorar →</span></a>' for o, g in sorted(origem_groups.items(), key=lambda kv: -len(kv[1])))}
 </div>
 """, breadcrumb_ld([(BRAND, "/"), ("Origens", "/origens/")]))
 for o, g in origem_groups.items():
     PAGES[f"origem/{slugify(o)}/index.html"] = page(
-        f"Nomes de origem {o.lower()} — significados | Nomes do Brasil",
-        f"{len(g)} nomes de origem {o.lower()} com significado, gênero e variantes.",
+        f"Nomes de origem {origem_f(o)} | Nomes do Brasil",
+        f"{len(g)} {'nome' if len(g) == 1 else 'nomes'} de origem {origem_f(o)} com significado, gênero e variantes: {', '.join(x['name'] for x in g[:5])} e mais.",
         f"/origem/{slugify(o)}/", f"""
 <section class="hero">
-  <span class="kicker">Origem {esc(o)} · {len(g)} nomes</span>
-  <h1>Nomes de origem <span class="hl">{esc(o.lower())}</span></h1>
-  <p class="lede">Todos os nomes da base com origem {esc(o.lower())} — toque em um nome para ver o significado completo, as variantes e os nomes parecidos.</p>
+  <span class="kicker">Origem {esc(o)} · {len(g)} {'nome' if len(g)==1 else 'nomes'}</span>
+  <h1>Nomes de origem <span class="hl">{esc(origem_f(o))}</span></h1>
+  <p class="lede">Todos os nomes da base com origem {esc(origem_f(o))} — toque em um nome para ver o significado completo, as variantes e os nomes parecidos.</p>
 </section>
 <div class="cards">{''.join(name_card(e) for e in g)}</div>
 """, breadcrumb_ld([(BRAND, "/"), ("Origens", "/origens/"), (f"Origem {o}", f"/origem/{slugify(o)}/")]))
@@ -645,21 +726,21 @@ def list_page(slug, title, desc, kicker, lede, group, extra=""):
 
 PAGES["listas/nomes-biblicos/index.html"] = list_page(
     "nomes-biblicos",
-    "Nomes bíblicos — significados e histórias | Nomes do Brasil",
+    "Nomes bíblicos e significados | Nomes do Brasil",
     f"{len(biblicos)} nomes bíblicos com significado, origem hebraica/grega e a história de cada personagem.",
     f"{len(biblicos)} nomes da Bíblia",
     "Nomes que aparecem na Bíblia — patriarcas, profetas, reis, apóstolos e as mulheres da narrativa bíblica — cada um com o significado no hebraico ou no grego e a sua história.",
     biblicos)
 PAGES["listas/nomes-curtos/index.html"] = list_page(
     "nomes-curtos",
-    "Nomes curtos — até 5 letras, com significados | Nomes do Brasil",
+    "Nomes curtos até 5 letras | Nomes do Brasil",
     f"{len(curtos)} nomes curtos (até 5 letras) com significado e origem: fortes, modernos e fáceis de escrever.",
     f"{len(curtos)} nomes de até 5 letras",
     "Nomes curtos estão no topo das listas dos cartórios: são fáceis de falar, de escrever e combinam com sobrenomes longos. Aqui estão todos os da nossa base, com o significado de cada um.",
     curtos)
 PAGES["listas/nomes-compostos/index.html"] = list_page(
     "nomes-compostos",
-    "Nomes compostos — as combinações clássicas do Brasil | Nomes do Brasil",
+    "Nomes compostos do Brasil | Nomes do Brasil",
     f"{len(compostos)} nomes compostos brasileiros: Maria Clara, João Pedro, Ana Júlia, Pedro Henrique e mais, com o significado de cada parte.",
     f"{len(compostos)} nomes compostos",
     "O nome composto é uma tradição brasileira: junta dois nomes e dois significados. Veja o que cada combinação quer dizer, parte por parte.",
@@ -669,14 +750,14 @@ femininos = [e for e in NAMES if e["gender"] == "F"]
 masculinos = [e for e in NAMES if e["gender"] == "M"]
 PAGES["listas/nomes-femininos/index.html"] = list_page(
     "nomes-femininos",
-    "Nomes femininos — todos, de A a Z | Nomes do Brasil",
+    "Nomes femininos de A a Z | Nomes do Brasil",
     f"Todos os {len(femininos)} nomes femininos da base, com significado, origem e variantes.",
     f"{len(femininos)} nomes femininos",
     "Todos os nomes femininos da base, em ordem alfabética — dos clássicos bíblicos aos que lideram os registros de 2025.",
     femininos)
 PAGES["listas/nomes-masculinos/index.html"] = list_page(
     "nomes-masculinos",
-    "Nomes masculinos — todos, de A a Z | Nomes do Brasil",
+    "Nomes masculinos de A a Z | Nomes do Brasil",
     f"Todos os {len(masculinos)} nomes masculinos da base, com significado, origem e variantes.",
     f"{len(masculinos)} nomes masculinos",
     "Todos os nomes masculinos da base, em ordem alfabética — dos patriarcas bíblicos aos nomes curtos que dominam os cartórios hoje.",
@@ -703,7 +784,7 @@ for n, _ in RANK_GERAL + RANK_F + RANK_M:
         emalta_group.append(e)
 PAGES["listas/nomes-em-alta/index.html"] = list_page(
     "nomes-em-alta",
-    "Nomes em alta 2026 — os mais registrados do Brasil (dados de 2025) | Nomes do Brasil",
+    "Nomes em alta 2026 (dados de 2025) | Nomes do Brasil",
     "Os nomes mais registrados nos cartórios brasileiros em 2025, segundo a Arpen-Brasil: Helena, Ravi, Miguel, Maitê, Cecília… Veja o ranking completo e o significado de cada nome.",
     "Dados oficiais dos cartórios · Arpen-Brasil 2025",
     "Estes são os nomes que o Brasil mais escolheu em 2025 — e que seguem em alta em 2026. Toque em qualquer nome para ver o significado, a origem e as variantes.",
@@ -711,7 +792,7 @@ PAGES["listas/nomes-em-alta/index.html"] = list_page(
 
 # ------------------------------------------------------------------ favoritos / lista curta
 PAGES["favoritos/index.html"] = page(
-    "Meus favoritos e lista curta de nomes — compare e imprima grátis | Nomes do Brasil",
+    "Meus favoritos e lista curta | Nomes do Brasil",
     "Salve nomes favoritos neste aparelho, compare significado, origem e registros de 2025 lado a lado e monte uma lista curta imprimível com filtros de gênero, letra e origem. Grátis, sem cadastro.",
     "/favoritos/", f"""
 <section class="hero">
@@ -755,7 +836,7 @@ PAGES["favoritos/index.html"] = page(
 
 # ------------------------------------------------------------------ sobre / privacidade / 404
 PAGES["sobre/index.html"] = page(
-    "Sobre o Nomes do Brasil — como montamos a base de significados",
+    "Sobre o Nomes do Brasil",
     "Como o Nomes do Brasil pesquisa e verifica o significado, a origem e as variantes de cada nome — e as fontes que usamos.",
     "/sobre/", f"""
 <section class="hero">
@@ -790,7 +871,7 @@ PAGES["privacidade/index.html"] = page(
     <li>O Nomes do Brasil <strong>não tem cadastro</strong> e não pede nome, e-mail ou telefone.</li>
     <li>A busca de nomes roda <strong>no seu próprio navegador</strong>: o que você digita não é enviado para nós.</li>
     <li>Os <strong>Meus favoritos</strong> ficam salvos somente no armazenamento local do seu navegador, neste aparelho. Não recebemos, não vemos e não sincronizamos a sua lista — ao limpar os dados do navegador, ela é apagada.</li>
-    <li>Usamos estatísticas anônimas de visitas (quais páginas são abertas) para decidir quais nomes adicionar.</li>
+    <li>Hoje o site <strong>não usa ferramenta de estatísticas</strong> nem cookies de medição. Se um dia usarmos, esta página será atualizada antes.</li>
     <li>Quando os anúncios forem ativados, eles serão servidos pela rede de anúncios (Adsterra), que pode usar cookies próprios conforme a política dela. Os espaços de anúncio do site ficam vazios até lá.</li>
     <li>Links para outros sites (a nossa rede de sites gratuitos) levam a páginas com políticas próprias.</li>
   </ul>
