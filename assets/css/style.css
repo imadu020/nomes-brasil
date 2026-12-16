@@ -191,3 +191,15 @@ ol.rank li{margin:.5em 0}
 @media (max-width:760px){.ad-slot.leader-slot{display:none}}
 .ad-slot{max-width:100%;overflow-x:auto;overflow-y:hidden}
 .ad-slot iframe,.ad-slot img{max-width:100%}
+
+/* Design rebuild 16 Dec batch6 — name register: faint ruled letter grid in the
+   hero, today's-name card sits like a printed entry. Brazil green stays hard. */
+.hero-deep{background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(155deg,#007A2E,var(--brand-deep) 62%);background-size:44px 44px,44px 44px,100% 100%}
+.eyebrow,.kicker{letter-spacing:.03em;text-transform:none;font-weight:700}
+.dia-box{border-left:6px solid var(--brand);box-shadow:0 14px 30px -18px rgba(0,64,28,.45)}
+.card{transition:transform .18s ease,box-shadow .18s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 16px 30px -18px rgba(0,64,28,.4)}
+.az a{font-weight:800}
+:focus-visible{outline:3px solid #FFD60A;outline-offset:2px}
+::selection{background:#FFD60A;color:#10231A}
+@media (prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
